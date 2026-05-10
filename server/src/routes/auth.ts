@@ -13,7 +13,7 @@ authRouter.post("/register", (req, res) => {
     res.status(400).json({ error: "email, password, displayName required" });
     return;
   }
-  const existing = db.prepare("SELECT id FROM users WHERE email = ?").get(email) as
+  const existing = db.prepare("SELECT id FROM users WHERE email = ?").get(email.toLowerCase()) as
     | { id: string }
     | undefined;
   if (existing) {

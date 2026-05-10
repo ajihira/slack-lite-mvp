@@ -4,14 +4,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
-import { WebSocketServer } from "ws";
 import { db, migrate } from "./db.js";
 import { authRouter } from "./routes/auth.js";
 import { workspacesRouter } from "./routes/workspaces.js";
 import { channelsRouter } from "./routes/channels.js";
 import { messagesRouter } from "./routes/messages.js";
 import { dmRouter } from "./routes/dm.js";
-import { verifyToken } from "./lib/auth.js";
 import { attachWebSocket } from "./ws.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -44,11 +42,19 @@ app.use("/api/channels", channelsRouter);
 app.use("/api/messages", messagesRouter);
 app.use("/api/dm", dmRouter);
 
+/* Express 5 / path-to-regexp v8 では app.get('*') が無効なため、SPA フォールバックは middleware で処理する */
 if (fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
-  app.get("*", (req, res, next) => {
-    if (req.path.startsWith("/api")) return next();
-    res.sendFile(path.join(clientDist, "index.html"));
+  app.use((req, res, next) => {
+    if (req.path.startsWith("/api")) {
+      return next();
+    }
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      return next();
+    }
+    res.sendFile(path.join(clientDist, "index.html"), (err) => {
+      if (err) next(err);
+    });
   });
 }
 
